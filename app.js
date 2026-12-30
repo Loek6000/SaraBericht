@@ -1,5 +1,6 @@
 'use strict';
-const VERSIE = '0.4';
+const VERSIE = '0.5';
+const BIJGEWERKT = '30 december 2026 om 16:56';
 
 // Poppetje waarop het bedoelde deel van het lichaam rood is.
 function pop(deel) {
@@ -391,7 +392,7 @@ function tekenInstellen() {
   inhoud.className = 'instel';
   inhoud.innerHTML = `<label for="nummer">WhatsApp-nummer van de ontvanger (blijft op deze telefoon)</label>
     <input id="nummer" type="tel" inputmode="numeric" autocomplete="off">
-    <p>Eigen foto op een knop (nog eens tikken haalt hem weg)</p><div id="eigen"></div><p>Versie ${VERSIE}</p>`;
+    <p>Eigen foto op een knop (nog eens tikken haalt hem weg)</p><div id="eigen"></div><p>Versie ${VERSIE} · ${BIJGEWERKT} · Loek K.</p>`;
   $('nummer').value = lees('nummer') || '';
   $('nummer').oninput = e => bewaar('nummer', e.target.value);
   for (const [code, plaatje, woord] of [['jij', '🫵', 'Jij'], ['huisarts', '👨‍⚕️', 'Huisarts'], ['verzorging', '👩‍⚕️', 'Verzorging'], ['rolstoel', '🦽', 'Rolstoel'], ['schoen', '👟', 'Schoen'], ['familie', '👪', 'Familie']]) {
@@ -545,4 +546,39 @@ window.onpopstate = () => {
 };
 for (let i = 0; i < stap; i++) history.pushState(null, '');
 teken();
+// Staat er online een andere versie, dan komt er een melding over het scherm heen.
+// Na "Later" komt de melding na vijf minuten terug.
+let nieuweVersie = false, uitgesteldTot = 0;
+
+function toonMelding() {
+  // Niet midden in het fotograferen.
+  $('update').hidden = !nieuweVersie || Date.now() < uitgesteldTot || scherm === 'camera' || scherm === 'proef';
+}
+
+function zoekUpdate() {
+  fetch('versie.json?' + Date.now(), {cache: 'no-store'}).then(r => r.json())
+    .then(v => { nieuweVersie = v.versie !== VERSIE; toonMelding(); })
+    .catch(() => {});   // geen internet: later weer
+}
+
+async function vernieuw() {
+  try { await fetch('./', {cache: 'reload'}); } catch (e) { return; }
+  location.reload();
+}
+
+$('update-nu').onclick = vernieuw;
+$('update-later').onclick = () => { uitgesteldTot = Date.now() + 300000; toonMelding(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) zoekUpdate(); });
+setInterval(() => { if (!document.hidden) zoekUpdate(); }, 30000);
+zoekUpdate();
+
+// Haalde de telefoon bij het openen ongemerkt een nieuwe versie op, dan wordt dat ook gemeld.
+const vorige = lees('versie');
+bewaar('versie', VERSIE);
+if (vorige && vorige !== VERSIE) {
+  $('bijgewerkt-tekst').innerHTML = `Versie ${VERSIE}<br>${BIJGEWERKT}<br>Loek K.`;
+  $('bijgewerkt').hidden = false;
+}
+$('bijgewerkt-ok').onclick = () => { $('bijgewerkt').hidden = true; };
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

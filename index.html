@@ -8,7 +8,7 @@
 <title>Bericht maken</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icoon-192.png">
-<link rel="stylesheet" href="stijl.css?v=0.4">
+<link rel="stylesheet" href="stijl.css?v=0.5">
 </head>
 <body>
 <div id="boven"><div id="strook" aria-label="Jouw verhaal"></div><button id="camera" aria-label="Foto maken">📷<span>Foto</span></button></div>
@@ -17,6 +17,16 @@
 <nav id="balk"></nav>
 <input id="foto" type="file" accept="image/*" capture="environment" hidden>
 <input id="keus" type="file" accept="image/*" hidden>
-<script src="app.js?v=0.4"></script>
+<div id="update" class="venster" role="dialog" hidden><div>
+<h2>Er is een nieuwe versie!</h2>
+<button id="update-nu" class="k ja">Nu vernieuwen</button>
+<button id="update-later" class="k">Later</button>
+</div></div>
+<div id="bijgewerkt" class="venster" role="dialog" hidden><div>
+<h2>De app is bijgewerkt!</h2>
+<p id="bijgewerkt-tekst"></p>
+<button id="bijgewerkt-ok" class="k ja">Verder</button>
+</div></div>
+<script src="app.js?v=0.5"></script>
 </body>
 </html>
