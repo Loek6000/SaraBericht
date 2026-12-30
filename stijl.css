@@ -51,3 +51,6 @@ main.instel{gap:8px;font-size:16px}
 #balk .stemknop{font-size:18px}
 main.vaak{grid-auto-rows:minmax(0,90px);align-content:start}
 .vaak .niets{grid-row:span 2}
+.controle video{flex:1;min-height:0;width:100%;object-fit:contain;background:#2b2422;border-radius:20px}
+.controle .camerafout{flex:1}
+.controle .versturen:disabled{opacity:.4}

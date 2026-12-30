@@ -1,5 +1,5 @@
 'use strict';
-const VERSIE = '0.2';
+const VERSIE = '0.3';
 
 // Poppetje waarop het bedoelde deel van het lichaam rood is.
 function pop(deel) {
@@ -110,7 +110,10 @@ const lees = n => { try { return localStorage.getItem(n); } catch (e) { return n
 
 let keuze = {};      // stap -> gekozen code
 let stap = 0;
-let scherm = null;   // 'instel' of 'foto' ligt over het verhaal heen
+let scherm = null;   // 'instel', 'camera', 'proef' of 'foto' ligt over het verhaal heen
+let stroom = null;   // het beeld van de camera
+let proef = null;    // foto die nog goedgekeurd moet worden
+let kant = 'environment';
 let fotos = [];      // bewaard, want Android kan de pagina herladen na de camera
 let kijk = 0;        // welke foto groot in beeld staat
 const json = (n, leeg) => { try { return JSON.parse(lees(n)) || leeg; } catch (e) { return leeg; } };
@@ -255,6 +258,9 @@ function teken() {
   const inhoud = $('inhoud'), balk = $('balk'), strook = $('strook');
   inhoud.innerHTML = ''; balk.innerHTML = ''; inhoud.className = '';
   $('boven').hidden = !!scherm || naam === 'klaar';
+  if (scherm !== 'camera') stopCamera();
+  if (scherm === 'camera') return tekenCamera();
+  if (scherm === 'proef' && proef) return tekenProef();
   if (scherm === 'instel') return tekenInstellen();
   if (scherm === 'foto' && fotos.length) return tekenFoto();
   scherm = null;
@@ -388,17 +394,72 @@ function tekenInstellen() {
   $('balk').append(knop('Klaar ✔', 'k verder', () => history.back()));
 }
 
-async function verklein(bestand, max) {
-  const b = await createImageBitmap(bestand);
-  const f = Math.min(1, max / Math.max(b.width, b.height));
+function verklein(bron, breed, hoog, max) {
+  const f = Math.min(1, max / Math.max(breed, hoog));
   const c = document.createElement('canvas');
-  c.width = Math.round(b.width * f); c.height = Math.round(b.height * f);
-  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+  c.width = Math.round(breed * f); c.height = Math.round(hoog * f);
+  c.getContext('2d').drawImage(bron, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.8);
 }
 
 const bewaarFotos = () => bewaar('fotos', JSON.stringify(fotos));
-function maakFoto() { $('foto').value = ''; $('foto').click(); }
+// Eigen camera in de app: de camera van de telefoon kwam niet altijd terug.
+function maakFoto() {
+  if (scherm) { scherm = 'camera'; teken(); } else open('camera');
+}
+
+function stopCamera() {
+  if (stroom) stroom.getTracks().forEach(t => t.stop());
+  stroom = null;
+}
+
+function tekenCamera() {
+  stopCamera();
+  $('vraag').textContent = 'Maak een foto';
+  const inhoud = $('inhoud');
+  inhoud.className = 'controle';
+  const video = document.createElement('video');
+  video.autoplay = video.muted = video.playsInline = true;
+  const klik = knop(inhoudKnop('📷', 'Maak foto'), 'k versturen klik', () => {
+    proef = verklein(video, video.videoWidth, video.videoHeight, 1280);
+    scherm = 'proef'; teken();
+  });
+  klik.disabled = true;
+  video.onloadeddata = () => { klik.disabled = false; };
+  inhoud.append(video, klik);
+  $('balk').append(
+    knop('↩ Terug', 'k terug', () => history.back()),
+    knop('🔄 Draaien', 'k draai', () => { kant = kant === 'environment' ? 'user' : 'environment'; teken(); }));
+
+  const gevraagd = navigator.mediaDevices ? navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: kant}, width: {ideal: 1280}}, audio: false}) : Promise.reject();
+  gevraagd.then(s => {
+    // Al weer weg van dit scherm: camera meteen uit.
+    if (!video.isConnected) return s.getTracks().forEach(t => t.stop());
+    stroom = s; video.srcObject = s;
+  }).catch(() => {
+    if (!video.isConnected) return;
+    const uitleg = document.createElement('p');
+    uitleg.className = 'niets camerafout';
+    uitleg.textContent = 'De camera mag nog niet. Kies Toestaan, of gebruik de camera van de telefoon.';
+    video.replaceWith(uitleg);
+    klik.replaceWith(knop(inhoudKnop('📷', 'Telefooncamera'), 'k versturen', () => { $('foto').value = ''; $('foto').click(); }));
+  });
+}
+
+function tekenProef() {
+  $('vraag').textContent = 'Is de foto goed?';
+  const inhoud = $('inhoud');
+  inhoud.className = 'controle';
+  const img = document.createElement('img');
+  img.className = 'groot'; img.src = proef; img.alt = 'Nieuwe foto';
+  inhoud.append(img,
+    knop(inhoudKnop('✔', 'Oké'), 'k versturen oke', () => {
+      fotos = fotos.concat(proef).slice(-3);
+      kijk = fotos.length - 1; proef = null; bewaarFotos();
+      scherm = 'foto'; teken();
+    }),
+    knop(inhoudKnop('✖', 'Niet goed, opnieuw'), 'k opnieuwfoto', () => { proef = null; scherm = 'camera'; teken(); }));
+}
 
 // 06-nummers omzetten naar de vorm die WhatsApp wil.
 function nummer() {
@@ -447,18 +508,21 @@ $('camera').onclick = maakFoto;
 $('foto').onchange = async e => {
   const bestand = e.target.files[0];
   if (!bestand) return;
-  fotos = fotos.concat(await verklein(bestand, 1280)).slice(-3);
-  kijk = fotos.length - 1;
-  bewaarFotos();
-  if (scherm === 'foto') teken(); else open('foto');
+  const b = await createImageBitmap(bestand);
+  proef = verklein(b, b.width, b.height, 1280);
+  if (scherm) { scherm = 'proef'; teken(); } else open('proef');
 };
 $('keus').onchange = async e => {
   const bestand = e.target.files[0];
   if (!bestand) return;
-  eigen[e.target.dataset.code] = await verklein(bestand, 240);
+  const b = await createImageBitmap(bestand);
+  eigen[e.target.dataset.code] = verklein(b, b.width, b.height, 240);
   bewaar('eigen', JSON.stringify(eigen));
   teken();
 };
+
+// Camera uit als de app naar de achtergrond gaat.
+document.addEventListener('visibilitychange', () => { if (document.hidden && scherm === 'camera') history.back(); });
 
 // Ook de terugknop van de telefoon gaat een stap terug.
 window.onpopstate = () => {
