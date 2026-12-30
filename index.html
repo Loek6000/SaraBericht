@@ -8,7 +8,7 @@
 <title>Bericht maken</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icoon-192.png">
-<link rel="stylesheet" href="stijl.css?v=0.7">
+<link rel="stylesheet" href="stijl.css?v=0.8">
 </head>
 <body>
 <div id="boven"><div id="strook" aria-label="Jouw verhaal"></div><button id="camera" aria-label="Foto maken">📷<span>Foto</span></button></div>
@@ -27,6 +27,12 @@
 <p id="bijgewerkt-tekst"></p>
 <button id="bijgewerkt-ok" class="k ja">Verder</button>
 </div></div>
-<script src="app.js?v=0.7"></script>
+<div id="verstuurd" class="venster" role="dialog" hidden><div>
+<p class="vink">✔</p>
+<h2>Klaar!</h2>
+<button id="verstuurd-ok" class="k ja">Verder</button>
+<button id="verstuurd-niet" class="k">Niet verstuurd</button>
+</div></div>
+<script src="app.js?v=0.8"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 'use strict';
-const VERSIE = '0.7';
-const BIJGEWERKT = '30 december 2026 om 18:40';
+const VERSIE = '0.8';
+const BIJGEWERKT = '30 december 2026 om 18:45';
 
 // Poppetje waarop het bedoelde deel van het lichaam rood is.
 function pop(deel) {
@@ -298,7 +298,34 @@ function teken() {
     balk.append(v);
   }
   if (stap === 0 && fotos.length && !keuze.start) balk.querySelector('.verder').replaceWith(knop('✔ Stuur foto', 'k stuurfoto', () => deel(['Kijk eens.'])));
-  if (stap === 0) balk.append(knop('⚙', 'klein', () => open('instel')));
+  if (stap === 0) balk.append(knop('⚙', 'klein', tikTandwiel));
+}
+
+let tikken = [];
+function tikTandwiel() {
+  tikken = tikken.filter(t => performance.now() - t < 1500).concat(performance.now());
+  if (tikken.length < 3) return;
+  tikken = [];
+  open('instel');
+}
+
+let wachtKlaar = null;
+function verstuurd() { bewaar('verstuurd', 'ja'); toonVerstuurd(); }
+
+function toonVerstuurd() {
+  if (document.hidden || lees('verstuurd') !== 'ja' || wachtKlaar) return;
+  $('verstuurd').hidden = false;
+  wachtKlaar = setTimeout(() => sluitVerstuurd(true), 5000);
+}
+
+// nieuw = false: het is toch niet gelukt, dan blijft haar verhaal staan.
+function sluitVerstuurd(nieuw) {
+  clearTimeout(wachtKlaar); wachtKlaar = null;
+  bewaar('verstuurd', '');
+  $('verstuurd').hidden = true;
+  if (!nieuw) return;
+  if (scherm) { scherm = null; history.back(); }
+  opnieuw();
 }
 
 // Nog een keer tikken zet de keuze weer uit. Verandert een keuze, dan vervalt wat erna kwam.
@@ -507,12 +534,12 @@ async function deel(regels) {
     if (navigator.canShare && navigator.canShare({files})) {
       try {
         await navigator.share({files, text: tekst});
-        fotos = []; bewaarFotos();
-        if (scherm) history.back(); else teken();
+        verstuurd();
       } catch (e) {}   // afgebroken: foto's blijven staan
       return;
     }
   }
+  bewaar('verstuurd', 'ja');   // vinkje zodra ze terug is in de app
   location.href = `https://wa.me/${nummer()}?text=${encodeURIComponent(tekst)}`;
 }
 
@@ -585,5 +612,11 @@ if (vorige && vorige !== VERSIE) {
   $('bijgewerkt').hidden = false;
 }
 $('bijgewerkt-ok').onclick = () => { $('bijgewerkt').hidden = true; };
+
+$('verstuurd-ok').onclick = () => sluitVerstuurd(true);
+$('verstuurd-niet').onclick = () => sluitVerstuurd(false);
+document.addEventListener('visibilitychange', toonVerstuurd);
+window.addEventListener('pageshow', toonVerstuurd);
+toonVerstuurd();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
