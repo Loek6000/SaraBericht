@@ -1,5 +1,5 @@
 'use strict';
-const VERSIE = '0.3';
+const VERSIE = '0.4';
 
 // Poppetje waarop het bedoelde deel van het lichaam rood is.
 function pop(deel) {
@@ -265,11 +265,14 @@ function teken() {
   if (scherm === 'foto' && fotos.length) return tekenFoto();
   scherm = null;
 
-  strook.innerHTML = fotos.map(f => plaatjeHtml(f)).join('') + s.slice(0, stap + 1).map(n => {
+  const plaatjes = s.slice(0, stap + 1).map(n => {
     const o = keuze[n] && opties(n).find(x => x[0] === keuze[n]);
     return o ? plaatjeHtml(plaatjeVan(o)) : '';
-  }).join('') || '<span class="leeg">Hier komt jouw verhaal</span>';
-  strook.scrollLeft = strook.scrollWidth;
+  }).join('');
+  strook.innerHTML = `<div class="verhaal">${plaatjes || (fotos.length ? '' : '<span class="leeg">Hier komt jouw verhaal</span>')}</div>`;
+  // Foto's staan vooraan, met een kruisje: aantikken om te bekijken of weg te halen.
+  strook.prepend(...fotos.map(fotoKnop));
+  strook.lastChild.scrollLeft = strook.lastChild.scrollWidth;
 
   if (naam === 'klaar') return tekenKlaar();
 
@@ -330,6 +333,12 @@ function onthoud() {
   bewaar('vaak', JSON.stringify(lijst.sort((a, b) => b.n - a.n).slice(0, 20)));
 }
 
+function fotoKnop(f, i) {
+  const b = knop(`<img src="${f}" alt="Foto"><i>✖</i>`, 'mini', () => { kijk = i; open('foto'); });
+  b.setAttribute('aria-label', 'Foto bekijken of weghalen');
+  return b;
+}
+
 function tekenKlaar() {
   $('vraag').textContent = 'Klopt dit?';
   tekenSlot(zinnen());
@@ -347,7 +356,7 @@ function tekenSlot(regels) {
   tekst.innerHTML = regels.map(z => `<p>${z}</p>`).join('');
   const rijFoto = document.createElement('div');
   rijFoto.className = 'fotorij';
-  fotos.forEach((f, i) => rijFoto.append(knop(`<img src="${f}" alt="Foto">`, 'mini', () => { kijk = i; open('foto'); })));
+  rijFoto.append(...fotos.map(fotoKnop));
   if (fotos.length) tekst.append(rijFoto);
   const rij = document.createElement('div');
   rij.className = 'rij';
@@ -490,7 +499,11 @@ async function deel(regels) {
   if (fotos.length) {
     const files = fotos.map(alsBestand);
     if (navigator.canShare && navigator.canShare({files})) {
-      try { await navigator.share({files, text: tekst}); } catch (e) {}
+      try {
+        await navigator.share({files, text: tekst});
+        fotos = []; bewaarFotos();
+        if (scherm) history.back(); else teken();
+      } catch (e) {}   // afgebroken: foto's blijven staan
       return;
     }
   }
