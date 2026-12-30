@@ -1,6 +1,6 @@
 'use strict';
-const VERSIE = '0.6';
-const BIJGEWERKT = '30 december 2026 om 17:02';
+const VERSIE = '0.7';
+const BIJGEWERKT = '30 december 2026 om 18:40';
 
 // Poppetje waarop het bedoelde deel van het lichaam rood is.
 function pop(deel) {
@@ -95,7 +95,7 @@ const LIJSTEN = {
   kant: [['links', '⬅️', 'Links'], ['rechts', '➡️', 'Rechts'], ['allebei', '↔️', 'Allebei']],
   erg: [['beetje', '🙁', 'Een beetje'], ['veel', '😣', 'Veel'], ['heel', '😭', 'Heel veel']],
   waarvoor: [['revalidatie', '🏥', 'Revalidatie'], ['buiten', '🌳', 'Buiten lopen'], ['binnen', '🏠', 'Binnen'], ['geen', '🤷‍♀️', 'Weet ik niet']],
-  wie: [['jij', '🫵', 'Jij'], ['huisarts', '👨‍⚕️', 'Huisarts'], ['verzorging', '👩‍⚕️', 'Verzorging'], ['geen', '🤷‍♀️', 'Weet ik niet']],
+  wie: [['jij', '👨', 'Peter'], ['huisarts', '👨‍⚕️', 'Huisarts'], ['verzorging', '👩‍⚕️', 'Verzorging'], ['geen', '🤷‍♀️', 'Weet ik niet']],
   wanneer: [['vandaag', '❗', 'Vandaag'], ['week', '📅', 'Deze week'], ['rustig', '🐢', 'Geen haast']]
 };
 
@@ -229,7 +229,7 @@ function zinnen() {
     if (k.waarvoor === 'buiten') z.push('Het is om buiten te lopen.');
     if (k.waarvoor === 'binnen') z.push('Het is voor binnen.');
   }
-  const wie = {jij: 'Wil jij mij helpen?', huisarts: 'Wil jij de huisarts bellen?', verzorging: 'Wil jij de verzorging vragen?', geen: 'Ik weet niet wie mij kan helpen.'}[k.wie];
+  const wie = {jij: 'Peter, wil jij mij helpen?', huisarts: 'Peter, wil jij de huisarts bellen?', verzorging: 'Peter, wil jij de verzorging vragen?', geen: 'Ik weet niet wie mij kan helpen.'}[k.wie];
   if (wie) z.push(wie);
   const wanneer = {vandaag: 'Het liefst vandaag.', week: 'Het liefst deze week.', rustig: 'Het heeft geen haast.'}[k.wanneer];
   if (wanneer) z.push(wanneer);
@@ -395,12 +395,12 @@ function tekenInstellen() {
   $('vraag').textContent = 'Instellen';
   const inhoud = $('inhoud');
   inhoud.className = 'instel';
-  inhoud.innerHTML = `<label for="nummer">WhatsApp-nummer van de ontvanger (blijft op deze telefoon)</label>
+  inhoud.innerHTML = `<label for="nummer">WhatsApp-nummer van Peter (blijft op deze telefoon)</label>
     <input id="nummer" type="tel" inputmode="numeric" autocomplete="off">
     <p>Eigen foto op een knop (nog eens tikken haalt hem weg)</p><div id="eigen"></div><p>Versie ${VERSIE} · ${BIJGEWERKT} · Loek K.</p>`;
   $('nummer').value = lees('nummer') || '';
   $('nummer').oninput = e => bewaar('nummer', e.target.value);
-  for (const [code, plaatje, woord] of [['jij', '🫵', 'Jij'], ['huisarts', '👨‍⚕️', 'Huisarts'], ['verzorging', '👩‍⚕️', 'Verzorging'], ['rolstoel', '🦽', 'Rolstoel'], ['schoen', '👟', 'Schoen'], ['familie', '👪', 'Familie']]) {
+  for (const [code, plaatje, woord] of [['jij', '👨', 'Peter'], ['huisarts', '👨‍⚕️', 'Huisarts'], ['verzorging', '👩‍⚕️', 'Verzorging'], ['rolstoel', '🦽', 'Rolstoel'], ['schoen', '👟', 'Schoen'], ['familie', '👪', 'Familie']]) {
     $('eigen').append(knop(inhoudKnop(eigen[code] || plaatje, woord), 'k', () => {
       if (eigen[code]) { delete eigen[code]; bewaar('eigen', JSON.stringify(eigen)); return teken(); }
       $('keus').dataset.code = code; $('keus').value = ''; $('keus').click();
