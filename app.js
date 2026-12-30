@@ -1,6 +1,6 @@
 'use strict';
-const VERSIE = '0.5';
-const BIJGEWERKT = '30 december 2026 om 16:56';
+const VERSIE = '0.6';
+const BIJGEWERKT = '30 december 2026 om 17:02';
 
 // Poppetje waarop het bedoelde deel van het lichaam rood is.
 function pop(deel) {
@@ -297,6 +297,7 @@ function teken() {
     v.disabled = !keuze[naam];
     balk.append(v);
   }
+  if (stap === 0 && fotos.length && !keuze.start) balk.querySelector('.verder').replaceWith(knop('✔ Stuur foto', 'k stuurfoto', () => deel(['Kijk eens.'])));
   if (stap === 0) balk.append(knop('⚙', 'klein', () => open('instel')));
 }
 
@@ -335,9 +336,13 @@ function onthoud() {
 }
 
 function fotoKnop(f, i) {
-  const b = knop(`<img src="${f}" alt="Foto"><i>✖</i>`, 'mini', () => { kijk = i; open('foto'); });
-  b.setAttribute('aria-label', 'Foto bekijken of weghalen');
-  return b;
+  const vak = document.createElement('div');
+  vak.className = 'mini';
+  const beeld = knop(`<img src="${f}" alt="Foto">`, 'bekijk', () => { kijk = i; open('foto'); });
+  const weg = knop('✖', 'kruis', () => { fotos.splice(i, 1); bewaarFotos(); teken(); });
+  weg.setAttribute('aria-label', 'Foto weghalen');
+  vak.append(beeld, weg);
+  return vak;
 }
 
 function tekenKlaar() {
@@ -465,8 +470,8 @@ function tekenProef() {
   inhoud.append(img,
     knop(inhoudKnop('✔', 'Oké'), 'k versturen oke', () => {
       fotos = fotos.concat(proef).slice(-3);
-      kijk = fotos.length - 1; proef = null; bewaarFotos();
-      scherm = 'foto'; teken();
+      proef = null; bewaarFotos();
+      history.back();
     }),
     knop(inhoudKnop('✖', 'Niet goed, opnieuw'), 'k opnieuwfoto', () => { proef = null; scherm = 'camera'; teken(); }));
 }
