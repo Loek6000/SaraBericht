@@ -8,14 +8,15 @@
 <title>Bericht maken</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icoon-192.png">
-<link rel="stylesheet" href="stijl.css?v=0.1">
+<link rel="stylesheet" href="stijl.css?v=0.2">
 </head>
 <body>
-<div id="strook" aria-label="Jouw verhaal"></div>
+<div id="boven"><div id="strook" aria-label="Jouw verhaal"></div><button id="camera" aria-label="Foto maken">📷<span>Foto</span></button></div>
 <h1 id="vraag"></h1>
 <main id="inhoud"></main>
 <nav id="balk"></nav>
 <input id="foto" type="file" accept="image/*" capture="environment" hidden>
-<script src="app.js?v=0.1"></script>
+<input id="keus" type="file" accept="image/*" hidden>
+<script src="app.js?v=0.2"></script>
 </body>
 </html>

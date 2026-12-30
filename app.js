@@ -1,5 +1,5 @@
 'use strict';
-const VERSIE = '0.1';
+const VERSIE = '0.2';
 
 // Poppetje waarop het bedoelde deel van het lichaam rood is.
 function pop(deel) {
@@ -16,6 +16,10 @@ function pop(deel) {
 
 // Keuzes: [code, plaatje, woord]
 const START = [
+  ['mis', '😟', 'Er is iets'], ['afspraak', '📅', 'Afspraak'], ['leuk', '💛', 'Leuk bericht'],
+  ['bel', '📞', 'Bel mij'], ['kom', '🚪', 'Kom langs'], ['vaak', '⭐', 'Vaak gebruikt']];
+
+const LIJF = [
   ['hoofd', pop('hoofd'), 'Hoofd'], ['romp', pop('romp'), 'Buik en rug'],
   ['arm', pop('arm'), 'Arm en hand'], ['been', pop('been'), 'Been en broek'],
   ['voet', pop('voet'), 'Voet en schoen'], ['anders', '💬', 'Iets anders']];
@@ -80,7 +84,11 @@ const WIL = {
 };
 
 const LIJSTEN = {
-  anders: [['huis', '🏠', 'Iets in huis'], ['gevoel', '🙁', 'Ik voel me niet goed'], ['bel', '📞', 'Bel mij'], ['kom', '🚪', 'Kom langs'], ['goed', '😊', 'Het gaat goed']],
+  anders: [['huis', '🏠', 'Iets in huis'], ['gevoel', '🙁', 'Ik voel me niet goed']],
+  afspraak: [['wanneerkom', '🚪', 'Wanneer kom je?'], ['dokter', '👨‍⚕️', 'Mee naar de dokter'], ['vervoer', '🚗', 'Vervoer nodig'], ['afzeggen', '❌', 'Afzeggen']],
+  waarheen: [['dokter', '👨‍⚕️', 'Dokter'], ['revalidatie', '🏥', 'Revalidatie'], ['winkel', '🛒', 'Winkel'], ['familie', '👪', 'Familie']],
+  dag: [['vandaag', '❗', 'Vandaag'], ['morgen', '🌅', 'Morgen'], ['week', '📅', 'Deze week'], ['volgende', '⏭️', 'Volgende week']],
+  leuk: [['denk', '💭', 'Ik denk aan je'], ['dank', '🙏', 'Dank je wel'], ['feest', '🎉', 'Gefeliciteerd'], ['gedaan', '🌷', 'Iets leuks gedaan'], ['mis', '🤗', 'Ik mis je'], ['goed', '😊', 'Het gaat goed']],
   huis: ['tv', 'lamp', 'telefoon', 'rolstoel', 'bed', 'wc'],
   gevoel: [['moe', '🥱', 'Moe'], ['ziek', '🤒', 'Ziek'], ['duizelig', '😵‍💫', 'Duizelig'], ['verdrietig', '😢', 'Verdrietig'], ['bang', '😨', 'Bang'], ['alleen', '🧍‍♀️', 'Alleen']],
   kant: [['links', '⬅️', 'Links'], ['rechts', '➡️', 'Rechts'], ['allebei', '↔️', 'Allebei']],
@@ -91,6 +99,7 @@ const LIJSTEN = {
 };
 
 const VRAGEN = {
+  start: 'Wat wil je?', afspraak: 'Welke afspraak?', waarheen: 'Waarheen?', dag: 'Welke dag?', leuk: 'Wat wil je zeggen?', vaak: 'Vaak gebruikt',
   waar: 'Wat is er mis?', welk: 'Wat precies?', anders: 'Wat wil je zeggen?', huis: 'Wat in huis?',
   gevoel: 'Hoe voel je je?', kant: 'Welke kant?', mis: 'Wat is ermee?', erg: 'Hoe erg?',
   wil: 'Wat wil je?', waarvoor: 'Waarvoor?', wie: 'Wie moet helpen?', wanneer: 'Wanneer?'
@@ -99,21 +108,36 @@ const VRAGEN = {
 const bewaar = (n, w) => { try { localStorage.setItem(n, w); } catch (e) {} };
 const lees = n => { try { return localStorage.getItem(n); } catch (e) { return null; } };
 
-let keuze = {};   // stap -> gekozen code
+let keuze = {};      // stap -> gekozen code
 let stap = 0;
-let foto = null;
-let instellen = false;
-try { const b = JSON.parse(lees('verhaal')); if (b) { keuze = b.keuze; stap = b.stap; } } catch (e) {}
+let scherm = null;   // 'instel' of 'foto' ligt over het verhaal heen
+let fotos = [];      // bewaard, want Android kan de pagina herladen na de camera
+let kijk = 0;        // welke foto groot in beeld staat
+const json = (n, leeg) => { try { return JSON.parse(lees(n)) || leeg; } catch (e) { return leeg; } };
+({keuze, stap} = json('verhaal2', {keuze: {}, stap: 0}));
+fotos = json('fotos', []);
+let eigen = json('eigen', {});   // eigen foto's in plaats van plaatjes
+let stem = lees('stem') === 'aan';
 
 // Welke stappen horen bij de keuzes tot nu toe?
 function stappen() {
-  const k = keuze, s = ['waar'];
+  const k = keuze, s = ['start'];
+  if (!k.start) return s;
+  if (k.start === 'bel' || k.start === 'kom') return s.concat('klaar');
+  if (k.start === 'vaak') return s.concat('vaak');
+  if (k.start === 'leuk') return s.concat('leuk', k.leuk ? 'klaar' : []);
+  if (k.start === 'afspraak') {
+    s.push('afspraak');
+    if (!k.afspraak) return s;
+    if (k.afspraak === 'wanneerkom') return s.concat('klaar');
+    if (k.afspraak === 'vervoer') s.push('waarheen');
+    return s.concat('dag', 'klaar');
+  }
+  s.push('waar');
   if (!k.waar) return s;
   let ding = null;
   if (k.waar === 'anders') {
     s.push('anders');
-    if (k.anders === 'goed') return s.concat('klaar');
-    if (k.anders === 'bel' || k.anders === 'kom') return s.concat('wanneer', 'klaar');
     if (k.anders === 'gevoel') return s.concat('gevoel', 'wie', 'wanneer', 'klaar');
     if (k.anders !== 'huis') return s;
     s.push('huis'); ding = DING[k.huis];
@@ -132,7 +156,9 @@ function stappen() {
 const gekozenDing = () => DING[keuze.waar === 'anders' ? keuze.huis : keuze.welk];
 
 function opties(naam) {
-  if (naam === 'waar') return START;
+  if (naam === 'start') return START;
+  if (naam === 'waar') return LIJF;
+  if (naam === 'vaak') return [];
   const code = c => [c, DING[c].p, DING[c].w];
   if (naam === 'welk') return WELKE[keuze.waar].map(code);
   if (naam === 'huis') return LIJSTEN.huis.map(code);
@@ -170,10 +196,18 @@ function onderwerp() {
 
 function zinnen() {
   const k = keuze, z = [];
-  if (k.anders === 'goed' && k.waar === 'anders') return ['Het gaat goed met mij.'];
-  if (k.waar === 'anders' && k.anders === 'bel') z.push('Wil je mij bellen?');
-  else if (k.waar === 'anders' && k.anders === 'kom') z.push('Wil je bij mij langskomen?');
-  else if (k.waar === 'anders' && k.anders === 'gevoel') {
+  if (k.start === 'bel') return ['Wil je mij bellen?'];
+  if (k.start === 'kom') return ['Wil je bij mij langskomen?'];
+  if (k.start === 'leuk') return [{denk: 'Ik denk aan je.', dank: 'Dank je wel!', feest: 'Gefeliciteerd!', gedaan: 'Ik heb iets leuks gedaan.', mis: 'Ik mis je.', goed: 'Het gaat goed met mij.'}[k.leuk]];
+  if (k.start === 'afspraak') {
+    const dag = {vandaag: 'vandaag', morgen: 'morgen', week: 'deze week', volgende: 'volgende week'}[k.dag];
+    if (k.afspraak === 'wanneerkom') return ['Wanneer kom je?'];
+    if (k.afspraak === 'dokter') return [`Ik moet ${dag} naar de dokter.`, 'Ga je mee?'];
+    if (k.afspraak === 'afzeggen') return [`Ik kan ${dag} niet naar mijn afspraak.`, 'Wil je afzeggen?'];
+    const heen = {dokter: 'naar de dokter', revalidatie: 'naar de revalidatie', winkel: 'naar de winkel', familie: 'naar familie'}[k.waarheen];
+    return [`Ik wil ${dag} ${heen}.`, 'Ik heb vervoer nodig.'];
+  }
+  if (k.waar === 'anders' && k.anders === 'gevoel') {
     z.push(k.gevoel === 'alleen' ? 'Ik voel me alleen.' : k.gevoel === 'bang' ? 'Ik ben bang.' : `Ik ben ${k.gevoel}.`);
   } else {
     const m = MIS[k.mis];
@@ -205,90 +239,166 @@ function knop(html, klas, doe) {
   b.className = klas; b.innerHTML = html; b.onclick = doe;
   return b;
 }
-const inhoudKnop = (plaatje, woord) =>
-  (plaatje.startsWith('<svg') ? plaatje : `<span class="p">${plaatje}</span>`) + `<span>${woord}</span>`;
+const plaatjeHtml = p => p.startsWith('<svg') ? p : p.startsWith('data:') ? `<img class="eigen" src="${p}" alt="">` : `<span class="p">${p}</span>`;
+const inhoudKnop = (plaatje, woord) => plaatjeHtml(plaatje) + `<span>${woord}</span>`;
+const plaatjeVan = o => eigen[o[0]] || o[1];
+
+function verder() { stap++; history.pushState(null, ''); teken(); }
+function open(welk) { scherm = welk; history.pushState(null, ''); teken(); }
 
 function teken() {
   const s = stappen();
   stap = Math.max(0, Math.min(stap, s.length - 1));
   const naam = s[stap];
-  bewaar('verhaal', JSON.stringify({keuze, stap}));
+  bewaar('verhaal2', JSON.stringify({keuze, stap}));
 
   const inhoud = $('inhoud'), balk = $('balk'), strook = $('strook');
   inhoud.innerHTML = ''; balk.innerHTML = ''; inhoud.className = '';
-  strook.hidden = !instellen && naam === 'klaar';
-  if (instellen) return tekenInstellen();
+  $('boven').hidden = !!scherm || naam === 'klaar';
+  if (scherm === 'instel') return tekenInstellen();
+  if (scherm === 'foto' && fotos.length) return tekenFoto();
+  scherm = null;
 
-  strook.innerHTML = s.slice(0, stap + (naam === 'klaar' ? 0 : 1)).map(n => {
+  strook.innerHTML = fotos.map(f => plaatjeHtml(f)).join('') + s.slice(0, stap + 1).map(n => {
     const o = keuze[n] && opties(n).find(x => x[0] === keuze[n]);
-    return o ? (o[1].startsWith('<svg') ? o[1] : `<span>${o[1]}</span>`) : '';
+    return o ? plaatjeHtml(plaatjeVan(o)) : '';
   }).join('') || '<span class="leeg">Hier komt jouw verhaal</span>';
   strook.scrollLeft = strook.scrollWidth;
 
   if (naam === 'klaar') return tekenKlaar();
 
   $('vraag').textContent = VRAGEN[naam];
+  if (naam === 'vaak') tekenVaak();
   const lijst = opties(naam);
-  if (lijst.length <= 3) inhoud.className = 'lijst';
-  for (const [code, plaatje, woord] of lijst) {
-    const b = knop(inhoudKnop(plaatje, woord), 'k' + (keuze[naam] === code ? ' aan' : ''), () => kies(s, naam, code));
+  if (lijst.length && lijst.length <= 3) inhoud.className = 'lijst';
+  for (const o of lijst) {
+    const [code, , woord] = o;
+    const b = knop(inhoudKnop(plaatjeVan(o), woord), 'k' + (keuze[naam] === code ? ' aan' : ''), () => kies(s, naam, code, woord));
     b.dataset.code = code;
     b.setAttribute('aria-pressed', keuze[naam] === code);
     inhoud.append(b);
   }
   if (stap > 0) balk.append(knop('↩ Terug', 'k terug', () => history.back()));
-  const verder = knop('Verder ➜', 'k verder', () => { stap++; history.pushState(null, ''); teken(); });
-  verder.disabled = !keuze[naam];
-  balk.append(verder);
-  if (stap === 0) balk.append(knop('⚙', 'klein', () => { instellen = true; history.pushState(null, ''); teken(); }));
+  else balk.append(knop(stem ? '🔊 Stem aan' : '🔇 Stem uit', 'k stemknop' + (stem ? ' aan' : ''), () => {
+    stem = !stem; bewaar('stem', stem ? 'aan' : 'uit'); teken();
+  }));
+  if (naam !== 'vaak') {
+    const v = knop('Verder ➜', 'k verder', verder);
+    v.disabled = !keuze[naam];
+    balk.append(v);
+  }
+  if (stap === 0) balk.append(knop('⚙', 'klein', () => open('instel')));
 }
 
 // Nog een keer tikken zet de keuze weer uit. Verandert een keuze, dan vervalt wat erna kwam.
-function kies(s, naam, code) {
-  if (keuze[naam] === code) delete keuze[naam];
+function kies(s, naam, code, woord) {
+  const uit = keuze[naam] === code;
+  if (uit) delete keuze[naam];
   else keuze[naam] = code;
   for (const n of Object.keys(keuze)) if (n !== naam && !s.slice(0, stap).includes(n)) delete keuze[n];
-  foto = null;
+  if (stem && !uit) zeg(woord);
+  // Snelknoppen: meteen door.
+  if (naam === 'start' && !uit && ['bel', 'kom', 'vaak'].includes(code)) return verder();
   teken();
+}
+
+// Wat vaak verstuurd is, staat als één knop klaar.
+function tekenVaak() {
+  const lijst = json('vaak', []).sort((a, b) => b.n - a.n).slice(0, 5);
+  const inhoud = $('inhoud');
+  inhoud.className = 'lijst vaak';
+  if (!lijst.length) inhoud.innerHTML = '<p class="niets">Nog niets.<br>Wat je verstuurt, komt hier.</p>';
+  for (const item of lijst) {
+    inhoud.append(knop(`<span>${item.tekst}</span>`, 'k', () => {
+      keuze = {...item.keuze}; stap = stappen().length - 1;
+      history.pushState(null, ''); teken();
+    }));
+  }
+}
+
+function onthoud() {
+  const lijst = json('vaak', []), sleutel = JSON.stringify(keuze);
+  const item = lijst.find(x => JSON.stringify(x.keuze) === sleutel);
+  if (item) item.n++;
+  else lijst.push({keuze: {...keuze}, tekst: zinnen()[0], n: 1});
+  bewaar('vaak', JSON.stringify(lijst.sort((a, b) => b.n - a.n).slice(0, 20)));
 }
 
 function tekenKlaar() {
   $('vraag').textContent = 'Klopt dit?';
-  const inhoud = $('inhoud');
-  inhoud.className = 'controle';
-  const tekst = document.createElement('div');
-  tekst.className = 'tekst';
-  tekst.innerHTML = zinnen().map(z => `<p>${z}</p>`).join('');
-  if (foto) {
-    const img = document.createElement('img');
-    img.src = URL.createObjectURL(foto); img.alt = 'Foto';
-    tekst.append(img);
-  }
-  const rij = document.createElement('div');
-  rij.className = 'rij';
-  rij.append(
-    knop(inhoudKnop('🔊', 'Lees voor'), 'k voorlezen', voorlezen),
-    knop(inhoudKnop('📷', foto ? 'Foto weg' : 'Foto erbij'), 'k fotoknop' + (foto ? ' aan' : ''), () => {
-      if (foto) { foto = null; teken(); } else { $('foto').value = ''; $('foto').click(); }
-    }));
-  inhoud.append(tekst, rij,
-    knop(inhoudKnop('✔', 'Versturen'), 'k versturen', versturen));
+  tekenSlot(zinnen());
   $('balk').append(
     knop('↩ Terug', 'k terug', () => history.back()),
     knop('Opnieuw', 'k opnieuw', opnieuw));
 }
 
+// Tekst en foto's met de knoppen om te versturen.
+function tekenSlot(regels) {
+  const inhoud = $('inhoud');
+  inhoud.className = 'controle';
+  const tekst = document.createElement('div');
+  tekst.className = 'tekst';
+  tekst.innerHTML = regels.map(z => `<p>${z}</p>`).join('');
+  const rijFoto = document.createElement('div');
+  rijFoto.className = 'fotorij';
+  fotos.forEach((f, i) => rijFoto.append(knop(`<img src="${f}" alt="Foto">`, 'mini', () => { kijk = i; open('foto'); })));
+  if (fotos.length) tekst.append(rijFoto);
+  const rij = document.createElement('div');
+  rij.className = 'rij';
+  rij.append(
+    knop(inhoudKnop('🔊', 'Lees voor'), 'k voorlezen', () => zeg(regels.join(' '))),
+    knop(inhoudKnop('📷', 'Foto erbij'), 'k fotoknop', maakFoto));
+  inhoud.append(tekst, rij, knop(inhoudKnop('✔', 'Versturen'), 'k versturen', versturen));
+}
+
+function tekenFoto() {
+  kijk = Math.min(kijk, fotos.length - 1);
+  $('vraag').textContent = 'Jouw foto';
+  const inhoud = $('inhoud');
+  inhoud.className = 'controle';
+  const img = document.createElement('img');
+  img.className = 'groot'; img.src = fotos[kijk]; img.alt = 'Foto';
+  const rij = document.createElement('div');
+  rij.className = 'rij';
+  rij.append(
+    knop(inhoudKnop('🗑️', 'Foto weg'), 'k fotoweg', () => {
+      fotos.splice(kijk, 1); bewaarFotos();
+      if (fotos.length) teken(); else history.back();
+    }),
+    knop(inhoudKnop('📷', 'Nog een'), 'k nogeen', maakFoto));
+  inhoud.append(img, rij, knop(inhoudKnop('✔', 'Alleen foto sturen'), 'k versturen', () => deel(['Kijk eens.'])));
+  $('balk').append(knop('Verder ➜', 'k verder', () => history.back()));
+}
+
 function tekenInstellen() {
-  $('strook').innerHTML = '<span class="leeg">Instellen (voor de helper)</span>';
-  $('vraag').textContent = 'Naar wie?';
+  $('vraag').textContent = 'Instellen';
   const inhoud = $('inhoud');
   inhoud.className = 'instel';
-  inhoud.innerHTML = `<label for="nummer">WhatsApp-nummer van de ontvanger, met landcode (bijvoorbeeld 316…). Het blijft alleen op deze telefoon.</label>
-    <input id="nummer" type="tel" inputmode="numeric" autocomplete="off"><p>Versie ${VERSIE}</p>`;
+  inhoud.innerHTML = `<label for="nummer">WhatsApp-nummer van de ontvanger (blijft op deze telefoon)</label>
+    <input id="nummer" type="tel" inputmode="numeric" autocomplete="off">
+    <p>Eigen foto op een knop (nog eens tikken haalt hem weg)</p><div id="eigen"></div><p>Versie ${VERSIE}</p>`;
   $('nummer').value = lees('nummer') || '';
   $('nummer').oninput = e => bewaar('nummer', e.target.value);
+  for (const [code, plaatje, woord] of [['jij', '🫵', 'Jij'], ['huisarts', '👨‍⚕️', 'Huisarts'], ['verzorging', '👩‍⚕️', 'Verzorging'], ['rolstoel', '🦽', 'Rolstoel'], ['schoen', '👟', 'Schoen'], ['familie', '👪', 'Familie']]) {
+    $('eigen').append(knop(inhoudKnop(eigen[code] || plaatje, woord), 'k', () => {
+      if (eigen[code]) { delete eigen[code]; bewaar('eigen', JSON.stringify(eigen)); return teken(); }
+      $('keus').dataset.code = code; $('keus').value = ''; $('keus').click();
+    }));
+  }
   $('balk').append(knop('Klaar ✔', 'k verder', () => history.back()));
 }
+
+async function verklein(bestand, max) {
+  const b = await createImageBitmap(bestand);
+  const f = Math.min(1, max / Math.max(b.width, b.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(b.width * f); c.height = Math.round(b.height * f);
+  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+
+const bewaarFotos = () => bewaar('fotos', JSON.stringify(fotos));
+function maakFoto() { $('foto').value = ''; $('foto').click(); }
 
 // 06-nummers omzetten naar de vorm die WhatsApp wil.
 function nummer() {
@@ -298,33 +408,61 @@ function nummer() {
   return n;
 }
 
-function voorlezen() {
+function zeg(tekst) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(zinnen().join(' '));
+  const u = new SpeechSynthesisUtterance(tekst);
   u.lang = 'nl-NL'; u.rate = 0.85;
   speechSynthesis.speak(u);
 }
 
-async function versturen() {
-  const tekst = zinnen().join('\n');
-  if (foto && navigator.canShare && navigator.canShare({files: [foto]})) {
-    try { await navigator.share({files: [foto], text: tekst}); } catch (e) {}
-    return;
+// Meteen omzetten (zonder wachten), anders weigert Android het delen.
+function alsBestand(url, i) {
+  const ruw = atob(url.split(',')[1]);
+  const bytes = Uint8Array.from(ruw, c => c.charCodeAt(0));
+  return new File([bytes], `foto${i + 1}.jpg`, {type: 'image/jpeg'});
+}
+
+// Met foto's via het deelmenu, zonder foto's rechtstreeks naar WhatsApp.
+async function deel(regels) {
+  const tekst = regels.join('\n');
+  if (fotos.length) {
+    const files = fotos.map(alsBestand);
+    if (navigator.canShare && navigator.canShare({files})) {
+      try { await navigator.share({files, text: tekst}); } catch (e) {}
+      return;
+    }
   }
   location.href = `https://wa.me/${nummer()}?text=${encodeURIComponent(tekst)}`;
 }
 
+function versturen() { onthoud(); deel(zinnen()); }
+
 function opnieuw() {
-  keuze = {}; stap = 0; foto = null;
+  keuze = {}; stap = 0; fotos = []; bewaarFotos();
   teken();
 }
 
-$('foto').onchange = e => { foto = e.target.files[0] || null; teken(); };
+$('camera').onclick = maakFoto;
+$('foto').onchange = async e => {
+  const bestand = e.target.files[0];
+  if (!bestand) return;
+  fotos = fotos.concat(await verklein(bestand, 1280)).slice(-3);
+  kijk = fotos.length - 1;
+  bewaarFotos();
+  if (scherm === 'foto') teken(); else open('foto');
+};
+$('keus').onchange = async e => {
+  const bestand = e.target.files[0];
+  if (!bestand) return;
+  eigen[e.target.dataset.code] = await verklein(bestand, 240);
+  bewaar('eigen', JSON.stringify(eigen));
+  teken();
+};
 
 // Ook de terugknop van de telefoon gaat een stap terug.
 window.onpopstate = () => {
-  if (instellen) instellen = false;
+  if (scherm) scherm = null;
   else if (stap > 0) stap--;
   teken();
 };
